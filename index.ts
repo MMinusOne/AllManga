@@ -175,25 +175,31 @@ export class AllManga implements Scraper {
   async getInfo(id: string): Promise<MangaInfo | null> {
     try {
       const pageUrl = this.basePageUrl.concat("manga/", id);
-      const { data: pageHtml } = await RequestManager.getAsText(pageUrl);
-      const $ = cheerio.load(pageHtml);
 
-      const nuxtScript = $("script")
-        .map((i, el) => $(el).html())
-        .get()
-        .find((s) => s && s.includes("window.__NUXT__"));
+      const variables = {
+        _id: id,
+        search: { allowAdult: false, allowUnknown: false },
+      };
+      const extensions = {
+        persistedQuery: {
+          version: 1,
+          sha256Hash:
+            "d77781dcf964b97aea0be621dbde430e89e200b58526823ee6010dd11c3ca96a",
+        },
+      };
 
-      if (!nuxtScript) throw new Error("NUXT script not found");
+      const url = new URL(this.baseUrl);
 
-      const jsonMatch = nuxtScript.match(/window\.__NUXT__=(.*);?$/);
-      if (!jsonMatch) throw new Error("Failed to extract NUXT JSON");
+      url.searchParams.append("variables", JSON.stringify(variables));
+      url.searchParams.append("extensions", JSON.stringify(extensions));
 
-      const nuxtData = eval(jsonMatch[1]!);
+      const request = await RequestManager.get(url.toString(), {
+        headers: {
+          Referer: "https://allmanga.to/",
+        },
+      });
 
-      const mangaData = nuxtData?.fetch?.["manga:0"]?.manga;
-      if (!mangaData) throw new Error("Manga data missing");
-
-      return mangaData;
+      return request.data.manga;
     } catch (error) {
       console.error(`getInfo failed for id=${id}:`, error);
       return null;
