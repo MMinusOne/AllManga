@@ -174,8 +174,6 @@ export class AllManga implements Scraper {
 
   async getInfo(id: string): Promise<MangaInfo | null> {
     try {
-      const pageUrl = this.basePageUrl.concat("manga/", id);
-
       const variables = {
         _id: id,
         search: { allowAdult: false, allowUnknown: false },
@@ -199,7 +197,7 @@ export class AllManga implements Scraper {
         },
       });
 
-      return request.data.manga;
+      return request.data.data.manga;
     } catch (error) {
       console.error(`getInfo failed for id=${id}:`, error);
       return null;
